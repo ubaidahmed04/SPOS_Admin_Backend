@@ -15,7 +15,7 @@ try {
   //     : "../Oracle/instantclient_21_3"
   // });
   oracledb.initOracleClient({
-  libDir: '/opt/oracle/instantclient_23_5'
+  libDir: '/cloudclusters/oracle/instantclient_19_28'
 });
 } catch (err) {
   console.warn('[DB WARNING] Oracle client already initialized or failed to load. Continuing...', err.message);
