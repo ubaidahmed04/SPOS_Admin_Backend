@@ -38,14 +38,12 @@ async function addEditRegion(payload, actor) {
       { autoCommit: true },
     );
 
-    logger.debug(result);
     const message = result?.outBinds?.vmessage;
     return { message };
   });
 }
 
 async function getRegions() {
-  logger.info('Fetching region list');
   return withConnection(async (conn) => {
     const result = await conn.execute(
       `BEGIN
@@ -62,7 +60,6 @@ async function getRegions() {
     const resultSet = result.outBinds.retval;
     const rows = await resultSet.getRows();
     await resultSet.close();
-    logger.debug(rows);
 
     return rows.map((row) => ({
       regionid: row.REGIONID,
@@ -96,7 +93,6 @@ async function deleteRegion(regionid, actor) {
       { autoCommit: true },
     );
 
-    logger.debug(result);
     const message = result?.outBinds?.vmessage;
     return { message };
   });

@@ -36,7 +36,11 @@ async function loginController(req, res) {
 
     return res.success({ user }, 'Login successful');
   } catch (err) {
-    logger.error('login_failed', { error: err.message });
+    if (err.status) {
+      logger.warn('login_failed', { status: err.status });
+    } else {
+      logger.error('login_failed', err);
+    }
     const status = err.status || httpStatus.INTERNAL_SERVER_ERROR;
     return res.fail(status, err.message || 'Internal Server Error');
   }
@@ -46,7 +50,7 @@ async function logout(req, res) {
   try {
     await logoutWeb(req.user?.userid);
   } catch (err) {
-    logger.error('logout_status_update_failed', { error: err.message });
+    logger.error('logout_status_update_failed', err);
     // Still clear the cookie client-side even if the DB update fails
   }
 

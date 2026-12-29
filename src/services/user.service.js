@@ -60,14 +60,12 @@ async function addEditUser(payload, actor) {
       { autoCommit: true },
     );
 
-    logger.debug(result);
     const message = result?.outBinds?.vmessage;
     return { message };
   });
 }
 
 async function getUsers() {
-  logger.info('Fetching user list');
   return withConnection(async (conn) => {
     const result = await conn.execute(
       `BEGIN
@@ -108,7 +106,6 @@ async function getUserByUsername(username) {
     );
     const resultSet = result.outBinds.retval;
     const rows = await resultSet.getRows();
-    console.log(rows)
     await resultSet.close();
 
     return rows.length ? mapUserRow(rows[0]) : null;

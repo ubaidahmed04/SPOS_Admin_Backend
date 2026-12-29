@@ -23,7 +23,7 @@ async function AddEditVendor(req, res) {
     const logText = `Vendor '${vendorName}' was ${action} by ${actorId}`;
 
     createActivityLog(logText, actorId).catch((logErr) => {
-      logger.error('Failed to log vendor activity to DB', { error: logErr.message });
+      logger.error('Failed to log vendor activity to DB', logErr);
     });
 
     return res.success(result, result?.message || 'Vendor saved successfully');

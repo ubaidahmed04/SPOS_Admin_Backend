@@ -42,14 +42,12 @@ async function addEditBranch(payload, actor) {
       { autoCommit: true },
     );
 
-    logger.debug(result);
     const message = result?.outBinds?.vmessage;
     return { message };
   });
 }
 
 async function getBranches() {
-  logger.info('Fetching branch list');
   return withConnection(async (conn) => {
     const result = await conn.execute(
       `BEGIN
@@ -66,7 +64,6 @@ async function getBranches() {
     const resultSet = result.outBinds.retval;
     const rows = await resultSet.getRows();
     await resultSet.close();
-    logger.debug(rows);
 
     return rows.map((row) => ({
       branchid: row.BRANCHID,
@@ -103,7 +100,6 @@ async function deleteBranch(branchid, actor) {
       { autoCommit: true },
     );
 
-    logger.debug(result);
     const message = result?.outBinds?.vmessage;
     return { message };
   });

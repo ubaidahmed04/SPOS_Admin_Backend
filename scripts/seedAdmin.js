@@ -56,6 +56,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  logger.error('Seed script failed', { message: err.message });
+  logger.error('Seed script failed', err);
   process.exit(1);
 });

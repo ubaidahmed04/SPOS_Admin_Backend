@@ -1,6 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const { exec } = require('child_process');
+const logger = require('../config/logger');
 const router = express.Router();
 
 const WEBHOOK_SECRET = process.env.GITHUB_WEBHOOK_SECRET;
@@ -11,15 +12,12 @@ function verifySignature(rawBody, signature) {
   try {
     const hmac = crypto.createHmac('sha256', WEBHOOK_SECRET);
     const digest = 'sha256=' + hmac.update(rawBody).digest('hex');
+    const expected = Buffer.from(digest);
+    const received = Buffer.from(signature);
 
-    console.log('DEBUG - Secret length:', WEBHOOK_SECRET ? WEBHOOK_SECRET.length : 'undefined');
-    console.log('DEBUG - Computed digest: ', digest);
-    console.log('DEBUG - Received signature: ', signature);
-    console.log('DEBUG - Digest length: ', digest.length, 'Signature length:', signature.length);
-
-    return crypto.timingSafeEqual(Buffer.from(digest), Buffer.from(signature));
+    return expected.length === received.length && crypto.timingSafeEqual(expected, received);
   } catch (err) {
-    console.error('Signature verification error:', err.message);
+    logger.warn('Webhook signature verification error', err);
     return false;
   }
 }
@@ -28,6 +26,10 @@ router.post(
   '/webhook/deploy',
   express.raw({ type: 'application/json' }),
   (req, res) => {
+    if (!WEBHOOK_SECRET) {
+      return res.status(401).send('Invalid signature');
+    }
+
     const signature = req.headers['x-hub-signature-256'];
 
     if (!verifySignature(req.body, signature)) {
@@ -56,13 +58,12 @@ router.post(
       supervisorctl restart demo 
     `;
 
-    exec(deployCmd, (error, stdout, stderr) => {
+    exec(deployCmd, (error) => {
       if (error) {
-        console.error('Deploy failed:', error.message);
+        logger.error('Deploy failed', error);
         return;
       }
-      console.log('Deploy output:', stdout);
-      if (stderr) console.error('Deploy stderr:', stderr);
+      logger.info('Deploy finished');
     });
   }
 );

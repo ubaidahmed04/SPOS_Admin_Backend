@@ -17,9 +17,10 @@ const schema = Joi.object({
   DB_PASSWORD: Joi.string().allow('').required(),
   DB_CONNECT_STRING: Joi.string().required(),
   ORACLE_CLIENT_LIB_DIR: Joi.string().allow('').optional(),
-  ORACLE_POOL_MIN: Joi.number().integer().min(0).default(2),
-  ORACLE_POOL_MAX: Joi.number().integer().min(1).default(10),
-  ORACLE_POOL_INCREMENT: Joi.number().integer().min(1).default(2),
+  ORACLE_POOL_MAX: Joi.number().empty('').integer().min(1).optional(),
+  DB_POOL_MAX: Joi.number().empty('').integer().min(1).default(10), // used when ORACLE_POOL_MAX is not set
+  ORACLE_POOL_INCREMENT: Joi.number().integer().min(1).default(1),
+  ORACLE_POOL_TIMEOUT: Joi.number().empty('').integer().min(0).default(60),
 
   ALLOWED_ORIGINS: Joi.string().allow('').default(''),
 }).unknown(true);

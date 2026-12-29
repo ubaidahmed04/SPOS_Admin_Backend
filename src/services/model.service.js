@@ -60,14 +60,12 @@ async function addEditModel(payload, actor) {
       { autoCommit: true },
     );
 
-    logger.debug(result);
     const message = result?.outBinds?.vmessage;
     return { message };
   });
 }
 
 async function getModels() {
-  logger.info('Fetching model list');
   return withConnection(async (conn) => {
     const result = await conn.execute(
       `BEGIN
@@ -84,7 +82,6 @@ async function getModels() {
     const resultSet = result.outBinds.retval;
     const rows = await resultSet.getRows();
     await resultSet.close();
-    logger.debug(rows);
 
     return rows.map((row) => ({
       modelid: row.MODELID,
@@ -126,7 +123,6 @@ async function deleteModel(modelid, actor) {
       { autoCommit: true },
     );
 
-    logger.debug(result);
     const message = result?.outBinds?.vmessage;
     return { message };
   });

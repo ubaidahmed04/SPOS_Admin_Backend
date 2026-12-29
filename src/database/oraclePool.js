@@ -1,51 +1,74 @@
 'use strict';
 
+const path = require('path');
 const oracledb = require('oracledb');
+const { env } = require('../config/env');
+const logger = require('../config/logger');
 
 // Global DB settings
 oracledb.outFormat = oracledb.OUT_FORMAT_OBJECT;
-oracledb.autoCommit = false; // 
+oracledb.autoCommit = false;
 oracledb.fetchAsString = [oracledb.CLOB];
 
-// Oracle Client Initialization (Thick Mode)
-try {
-  // oracledb.initOracleClient({
-  //   libDir: process.env.NODE_ENV === 'production' 
-  //     ? "/opt/oracle/instantclient_23_5" 
-  //     : "../Oracle/instantclient_21_3"
-  // });
-  oracledb.initOracleClient({
-  libDir: '/cloudclusters/oracle/instantclient_19_28'
-});
-} catch (err) {
-  console.warn('[DB WARNING] Oracle client already initialized or failed to load. Continuing...', err.message);
-}
+const CLIENT_LIB_DIR =
+  process.platform === 'win32'
+    ? path.resolve(__dirname, '../../../Oracle/instantclient_21_3')
+    : '/cloudclusters/oracle/instantclient_19_28';
 
-let pool; 
+let pool;
+let poolPromise;
 
 /**
- * Shared Connection Pool Initializer
+ * Loads the Oracle client (Thick mode). Oracle 11g is not supported by Thin
+ * mode, so a load failure must stop the application.
  */
-async function initPool() {
-  if (pool) return pool;
-
+function initThickClient() {
   try {
-    pool = await oracledb.createPool({
-      user: process.env.DB_USER,
-      password: process.env.DB_PASSWORD,
-      connectString: process.env.DB_CONNECT_STRING,
-      poolMin: Number(process.env.ORACLE_POOL_MIN || process.env.DB_POOL_MIN || 2),
-      poolMax: Number(process.env.ORACLE_POOL_MAX || process.env.DB_POOL_MAX || 10),
-      poolIncrement: Number(process.env.ORACLE_POOL_INCREMENT || 1),
-      poolTimeout: Number(process.env.ORACLE_POOL_TIMEOUT || 60),
-    });
-    console.log('[DB INFO] Oracle connection pool created successfully');
+    oracledb.initOracleClient({ libDir: CLIENT_LIB_DIR });
   } catch (err) {
-    console.error('[DB ERROR] Failed to create Oracle pool:', err.message);
+    logger.error(`Oracle client failed to load from ${CLIENT_LIB_DIR}`, err);
     throw err;
   }
+  if (oracledb.thin) {
+    throw new Error('Oracle driver is in Thin mode, which does not support Oracle 11g');
+  }
+}
 
-  return pool;
+async function createPool() {
+  initThickClient();
+
+  const created = await oracledb.createPool({
+    user: env.DB_USER,
+    password: env.DB_PASSWORD,
+    connectString: env.DB_CONNECT_STRING,
+    // Keep at 0: a non-zero minimum makes the driver open connections in the
+    // background, and its retries flooded the listener log when they failed.
+    poolMin: 0,
+    poolMax: env.ORACLE_POOL_MAX ?? env.DB_POOL_MAX,
+    poolIncrement: env.ORACLE_POOL_INCREMENT,
+    poolTimeout: env.ORACLE_POOL_TIMEOUT,
+  });
+  logger.info('Oracle connection pool created');
+  return created;
+}
+
+/**
+ * Creates the shared pool. Concurrent callers get the same pool.
+ */
+function initPool() {
+  if (!poolPromise) {
+    poolPromise = createPool().then(
+      (created) => {
+        pool = created;
+        return created;
+      },
+      (err) => {
+        poolPromise = undefined;
+        throw err;
+      },
+    );
+  }
+  return poolPromise;
 }
 
 function getPool() {
@@ -55,57 +78,58 @@ function getPool() {
   return pool;
 }
 
+async function releaseConnection(connection) {
+  try {
+    await connection.close();
+  } catch (err) {
+    logger.warn('Error closing Oracle connection', err);
+  }
+}
+
 /**
- * Standard query wrapper (No implicit Transaction Management)
+ * Standard query wrapper (no implicit transaction management)
  */
 async function withConnection(fn) {
   const connection = await getPool().getConnection();
   try {
     return await fn(connection);
   } finally {
-    try {
-      await connection.close();
-    } catch (closeErr) {
-      console.warn('[DB WARNING] Error closing Oracle connection:', closeErr.message);
-    }
+    await releaseConnection(connection);
   }
 }
 
 /**
- * Transaction wrapper with explicit Commit and Rollback
+ * Transaction wrapper with explicit commit and rollback
  */
 async function withTransaction(fn) {
   const connection = await getPool().getConnection();
   try {
     const result = await fn(connection);
-    await connection.commit(); // Sab executing perfectly raha to commit
+    await connection.commit();
     return result;
   } catch (err) {
     try {
-      await connection.rollback(); // Error ane par rollback
-      console.log('[DB INFO] Transaction rollback executed successfully');
+      await connection.rollback();
     } catch (rbErr) {
-      console.error('[DB ERROR] Rollback failed:', rbErr.message);
+      logger.error('Oracle rollback failed', rbErr);
     }
-    throw err; // Re-throw error to service layer
+    throw err;
   } finally {
-    try {
-      await connection.close(); // Connection back to the pool
-    } catch (closeErr) {
-      console.warn('[DB WARNING] Error closing Oracle connection after transaction:', closeErr.message);
-    }
+    await releaseConnection(connection);
   }
 }
 
 async function closePool() {
-  if (!pool) return;
+  if (!poolPromise) return;
   try {
-    await pool.close(10);
-    console.log('[DB INFO] Oracle pool closed');
+    const current = await poolPromise;
+    await current.close(10);
+    logger.info('Oracle pool closed');
   } catch (err) {
-    console.error('[DB ERROR] Error closing Oracle pool:', err.message);
+    logger.error('Error closing Oracle pool', err);
   } finally {
     pool = undefined;
+    poolPromise = undefined;
   }
 }
 
@@ -115,5 +139,5 @@ module.exports = {
   withConnection,
   withTransaction,
   closePool,
-  oracledb
+  oracledb,
 };

@@ -8,7 +8,6 @@ const { comparePassword } = require('../utils/password.util');
  */
 async function loginWeb(username, password) {
   const user = await getUserByUsername(username);
-  console.log(user)
   if (!user) {
     const err = new Error('Invalid username or password');
     err.status = 401;

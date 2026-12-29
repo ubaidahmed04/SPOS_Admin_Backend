@@ -46,14 +46,12 @@ async function addEditVendor(payload, actor) {
       { autoCommit: true },
     );
 
-    logger.debug(result);
     const message = result?.outBinds?.vmessage;
     return { message };
   });
 }
 
 async function getVendors() {
-  logger.info('Fetching vendor list');
   return withConnection(async (conn) => {
     const result = await conn.execute(
       `BEGIN
@@ -70,7 +68,6 @@ async function getVendors() {
     const resultSet = result.outBinds.retval;
     const rows = await resultSet.getRows();
     await resultSet.close();
-    logger.debug(rows);
 
     return rows.map((row) => ({
       vendorid: row.VENDORID,
@@ -108,7 +105,6 @@ async function deleteVendor(vendorid, actor) {
       { autoCommit: true },
     );
 
-    logger.debug(result);
     const message = result?.outBinds?.vmessage;
     return { message };
   });

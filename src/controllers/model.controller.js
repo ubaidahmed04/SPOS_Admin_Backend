@@ -21,7 +21,7 @@ async function AddEditModel(req, res) {
     const logText = `Model '${req.body.vmodelname}' was ${action} by ${actorId}`;
 
     createActivityLog(logText, actorId).catch((logErr) => {
-      logger.error('Failed to log model activity to DB', { error: logErr.message });
+      logger.error('Failed to log model activity to DB', logErr);
     });
     // ──────────────────────────────────────────────────────────────────────────
 
