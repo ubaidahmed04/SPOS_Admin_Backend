@@ -12,7 +12,7 @@ oracledb.fetchAsString = [oracledb.CLOB];
 
 const CLIENT_LIB_DIR =
   process.platform === 'win32'
-    ? path.resolve(__dirname, '../../../Oracle/instantclient_21_3')
+    ? path.resolve(__dirname, '../../Oracle/instantclient_21_3')
     : '/cloudclusters/oracle/instantclient_19_28';
 
 let pool;
