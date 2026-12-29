@@ -7,6 +7,8 @@ const cors = require('cors');
 const morgan = require('morgan');
 const cookieParser = require('cookie-parser');
 const logger = require('./config/logger');
+const httpStatus = require('./constants/httpStatus');
+const ApiError = require('./utils/ApiError');
 const responseFormatter = require('./middleware/response.middleware');
 const notFoundHandler = require('./middleware/notFound.middleware');
 const errorHandler = require('./middleware/errorHandler.middleware');
@@ -24,14 +26,16 @@ const ALLOWED_ORIGINS = (env.ALLOWED_ORIGINS || '')
   .map((o) => o.trim())
   .filter(Boolean);
 
+const allowAnyOrigin = env.NODE_ENV !== 'production' && ALLOWED_ORIGINS.length === 0;
+
 app.use(
   cors({
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
-      if (ALLOWED_ORIGINS.length === 0 || ALLOWED_ORIGINS.includes(origin)) {
+      if (allowAnyOrigin || ALLOWED_ORIGINS.includes(origin)) {
         return callback(null, true);
       }
-      callback(new Error(`CORS: Origin not allowed — ${origin}`));
+      callback(new ApiError(httpStatus.FORBIDDEN, 'Origin not allowed'));
     },
     credentials: true,
   }),

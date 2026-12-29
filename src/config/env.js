@@ -22,7 +22,12 @@ const schema = Joi.object({
   ORACLE_POOL_INCREMENT: Joi.number().integer().min(1).default(1),
   ORACLE_POOL_TIMEOUT: Joi.number().empty('').integer().min(0).default(60),
 
-  ALLOWED_ORIGINS: Joi.string().allow('').default(''),
+  // Comma separated frontend origins. Empty allows every site, so production requires it.
+  ALLOWED_ORIGINS: Joi.when('NODE_ENV', {
+    is: 'production',
+    then: Joi.string().pattern(/[^\s,]/, 'at least one origin').required(),
+    otherwise: Joi.string().allow('').default(''),
+  }),
 }).unknown(true);
 
 let cached;
