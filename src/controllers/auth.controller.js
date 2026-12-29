@@ -38,11 +38,10 @@ async function loginController(req, res) {
   } catch (err) {
     if (err.status) {
       logger.warn('login_failed', { status: err.status });
-    } else {
-      logger.error('login_failed', err);
+      return res.fail(err.status, err.message);
     }
-    const status = err.status || httpStatus.INTERNAL_SERVER_ERROR;
-    return res.fail(status, err.message || 'Internal Server Error');
+    logger.error('login_failed', err);
+    return res.fail(httpStatus.INTERNAL_SERVER_ERROR, 'Internal Server Error');
   }
 }
 

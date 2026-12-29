@@ -19,6 +19,8 @@ const app = express();
 
 app.set('trust proxy', 1);
 app.use(helmet());
+// Must come before anything that can fail: errorHandler needs res.fail
+app.use(responseFormatter);
 app.use(cookieParser());
 
 const ALLOWED_ORIGINS = (env.ALLOWED_ORIGINS || '')
@@ -53,8 +55,6 @@ app.use('/', webhookRoute);
 
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
-
-app.use(responseFormatter);
 
 const basePath = `/api/${env.API_VERSION}`;
 app.use(basePath, v1Routes);

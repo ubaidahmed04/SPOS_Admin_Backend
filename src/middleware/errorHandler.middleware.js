@@ -1,14 +1,21 @@
 'use strict';
 
 const logger = require('../config/logger');
+const httpStatus = require('../constants/httpStatus');
 
 function errorHandler(err, req, res, next) {
-  const statusCode = err.statusCode || 500;
-  const message = err.message || 'Internal Server Error';
+  if (res.headersSent) return next(err);
 
-  logger.error('Unhandled request error', err);
+  const status = err.statusCode || err.status || httpStatus.INTERNAL_SERVER_ERROR;
 
-  return res.fail(statusCode, message);
+  if (status >= 500) {
+    logger.error('Unhandled request error', err);
+    return res.fail(status, 'Internal Server Error');
+  }
+
+  const message = err.type === 'entity.parse.failed' ? 'Invalid JSON in request body' : err.message;
+  logger.warn('Request rejected', { status, reason: message });
+  return res.fail(status, message);
 }
 
 module.exports = errorHandler;
