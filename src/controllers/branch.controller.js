@@ -3,6 +3,7 @@
 const httpStatus = require('../constants/httpStatus');
 const logger = require('../config/logger');
 const { addEditBranch, getBranches, deleteBranch } = require('../services/branch.service');
+const { logRecordChange } = require('../services/activity.service');
 
 async function AddEditBranch(req, res) {
   try {
@@ -12,6 +13,14 @@ async function AddEditBranch(req, res) {
     if (result?.message && /already exists/i.test(result.message)) {
       return res.fail(httpStatus.CONFLICT, result.message);
     }
+
+    logRecordChange({
+      entity: 'Branch',
+      id: req.body.vbranchid,
+      name: req.body.vbranchname,
+      resultMessage: result?.message,
+      actor: actorId,
+    });
 
     return res.success(result, result?.message || 'Branch saved successfully');
   } catch (error) {
@@ -44,6 +53,8 @@ async function DeleteBranch(req, res) {
     if (result?.message && /not found/i.test(result.message)) {
       return res.fail(httpStatus.NOT_FOUND, result.message);
     }
+
+    logRecordChange({ entity: 'Branch', id, resultMessage: result?.message, actor: actorId });
 
     return res.success({}, result?.message || 'Branch deleted successfully');
   } catch (error) {

@@ -3,6 +3,7 @@
 const httpStatus = require('../constants/httpStatus');
 const logger = require('../config/logger');
 const { addEditRegion, getRegions, deleteRegion } = require('../services/region.service');
+const { logRecordChange } = require('../services/activity.service');
 
 async function AddEditRegion(req, res) {
   try {
@@ -12,6 +13,14 @@ async function AddEditRegion(req, res) {
     if (result?.message && /already exists/i.test(result.message)) {
       return res.fail(httpStatus.CONFLICT, result.message);
     }
+
+    logRecordChange({
+      entity: 'Region',
+      id: req.body.vregionid,
+      name: req.body.vregionname,
+      resultMessage: result?.message,
+      actor: actorId,
+    });
 
     return res.success(result, result?.message || 'Region saved successfully');
   } catch (error) {
@@ -44,6 +53,8 @@ async function DeleteRegion(req, res) {
     if (result?.message && /not found/i.test(result.message)) {
       return res.fail(httpStatus.NOT_FOUND, result.message);
     }
+
+    logRecordChange({ entity: 'Region', id, resultMessage: result?.message, actor: actorId });
 
     return res.success({}, result?.message || 'Region deleted successfully');
   } catch (error) {

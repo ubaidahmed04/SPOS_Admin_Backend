@@ -4,13 +4,21 @@ const httpStatus = require('../constants/httpStatus');
 const logger = require('../config/logger');
 const { fetchRecentActivities } = require('../services/activity.service');
 
+const DEFAULT_LIMIT = 10;
+const MAX_LIMIT = 50;
+
+function parseLimit(value) {
+  const limit = parseInt(value, 10);
+  if (Number.isNaN(limit)) return DEFAULT_LIMIT;
+  return Math.min(Math.max(limit, 1), MAX_LIMIT);
+}
+
 /**
- * Supports an optional query param 'limit' (default is 10).
+ * Supports an optional query param 'limit' (1-50, default 10).
  */
 async function getRecentActivities(req, res) {
   try {
-    // Agar frontend query me limit bheje (e.g., /get-recent?limit=15) toh use parse karein
-    const limit = parseInt(req.query.limit, 10) || 10;
+    const limit = parseLimit(req.query.limit);
 
     const result = await fetchRecentActivities(limit);
 

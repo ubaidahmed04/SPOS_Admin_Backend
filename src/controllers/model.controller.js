@@ -3,7 +3,7 @@
 const httpStatus = require('../constants/httpStatus');
 const logger = require('../config/logger');
 const { addEditModel, getModels, deleteModel } = require('../services/model.service');
-const { createActivityLog } = require('../services/activity.service');
+const { logRecordChange } = require('../services/activity.service');
 
 async function AddEditModel(req, res) {
   try {
@@ -14,16 +14,13 @@ async function AddEditModel(req, res) {
       return res.fail(httpStatus.CONFLICT, result.message);
     }
 
-    // ──  GENERATE HISTORY LOG FOR MODEL ─────────────────────────────────────
-    // Agar id null/undefined hai toh "Added", warna "Updated"
-    const isEdit = req.body.id || req.body.vmodelid; 
-    const action = isEdit ? 'updated' : 'added';
-    const logText = `Model '${req.body.vmodelname}' was ${action} by ${actorId}`;
-
-    createActivityLog(logText, actorId).catch((logErr) => {
-      logger.error('Failed to log model activity to DB', logErr);
+    logRecordChange({
+      entity: 'Model',
+      id: req.body.vmodelid,
+      name: req.body.vmodelname,
+      resultMessage: result?.message,
+      actor: actorId,
     });
-    // ──────────────────────────────────────────────────────────────────────────
 
     return res.success(result, result?.message || 'Model saved successfully');
   } catch (error) {
@@ -56,6 +53,8 @@ async function DeleteModel(req, res) {
     if (result?.message && /not found/i.test(result.message)) {
       return res.fail(httpStatus.NOT_FOUND, result.message);
     }
+
+    logRecordChange({ entity: 'Model', id, resultMessage: result?.message, actor: actorId });
 
     return res.success({}, result?.message || 'Model deleted successfully');
   } catch (error) {

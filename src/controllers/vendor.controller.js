@@ -3,7 +3,7 @@
 const httpStatus = require('../constants/httpStatus');
 const logger = require('../config/logger');
 const { addEditVendor, getVendors, deleteVendor } = require('../services/vendor.service');
-const { createActivityLog } = require('../services/activity.service');
+const { logRecordChange } = require('../services/activity.service');
 
 async function AddEditVendor(req, res) {
   try {
@@ -14,16 +14,12 @@ async function AddEditVendor(req, res) {
       return res.fail(httpStatus.CONFLICT, result.message);
     }
 
-    // Agar id null/undefined hai toh "Added", warna "Updated"
-    const isEdit = req.body.id || req.body.vvendorid;
-    const action = isEdit ? 'details updated' : 'added';
-    
-    // Vendor company name ko print karenge history me
-    const vendorName = req.body.vcompany || req.body.name || 'Unknown Vendor';
-    const logText = `Vendor '${vendorName}' was ${action} by ${actorId}`;
-
-    createActivityLog(logText, actorId).catch((logErr) => {
-      logger.error('Failed to log vendor activity to DB', logErr);
+    logRecordChange({
+      entity: 'Vendor',
+      id: req.body.vvendorid,
+      name: req.body.vcompany,
+      resultMessage: result?.message,
+      actor: actorId,
     });
 
     return res.success(result, result?.message || 'Vendor saved successfully');
@@ -57,6 +53,8 @@ async function DeleteVendor(req, res) {
     if (result?.message && /not found/i.test(result.message)) {
       return res.fail(httpStatus.NOT_FOUND, result.message);
     }
+
+    logRecordChange({ entity: 'Vendor', id, resultMessage: result?.message, actor: actorId });
 
     return res.success({}, result?.message || 'Vendor deleted successfully');
   } catch (error) {

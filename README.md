@@ -51,6 +51,8 @@ Run in this order against your Oracle 11g schema:
    `currentdatetime()` function (the v2 procedures call it instead of `SYSDATE` directly).
 2. `db/01_region_vendor_branch_model_schema.sql` — your script, exactly as provided.
 3. `db/02_userslogin_schema.sql` — new `userslogin` table + procedures.
+4. `db/03_activity_retention.sql` — weekly purge of activity rows older than 90 days. Run it
+   step by step: step 1 needs a DBA user.
 
 ### Why `userslogin` doesn't hash passwords in SQL
 Oracle 11g has no built-in bcrypt. Hashing happens in Node (`bcrypt`, 12 salt rounds) — the
