@@ -90,7 +90,8 @@ async function changePasswordController(req, res) {
 
     const currentOk = await comparePassword(currentPassword.trim(), user.password);
     if (!currentOk) {
-      return res.fail(httpStatus.UNAUTHORIZED, 'Current password is incorrect');
+      // Not 401: the frontend logs the user out on any 401
+      return res.fail(httpStatus.BAD_REQUEST, 'Current password is incorrect');
     }
 
     const newHash = await hashPassword(newPassword.trim());
